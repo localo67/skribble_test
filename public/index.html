@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Skribbl - Jeu de dessin et devinettes multijoueur en ligne. Dessine, devine, gagne !">
+  <meta name="theme-color" content="#0a0e1a">
+  <title>Skribbl — Dessine & Devine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+  <!-- Animated Background -->
+  <canvas id="bgCanvas"></canvas>
+
+  <!-- ========== LOBBY SECTION ========== -->
+  <div id="lobbySection">
+    <div class="lobby-container">
+      <div class="lobby-box" id="mainMenu">
+        <div class="logo">
+          <h1>SKRIBBL</h1>
+          <p class="logo-subtitle">Dessine, devine, gagne !</p>
+        </div>
+
+        <div class="form-group">
+          <label for="username">👤 Pseudo</label>
+          <input type="text" id="username" placeholder="Ton pseudo..." maxlength="20" autocomplete="off">
+        </div>
+
+        <div class="form-group">
+          <label>😊 Avatar</label>
+          <div class="avatar-grid" id="avatarGrid"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="langSelect">🌍 Langue des mots</label>
+          <select id="langSelect">
+            <option value="fr">Français</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+
+        <div class="btn-group">
+          <button class="btn btn-success btn-glow" id="btnPlay">
+            <span class="btn-icon">▶</span> Jouer
+          </button>
+          <div class="divider"><span>ou</span></div>
+          <button class="btn btn-primary" id="btnCreate">
+            <span class="btn-icon">🔒</span> Créer une room privée
+          </button>
+          <div class="join-row">
+            <input type="text" id="roomCodeInput" placeholder="Code de la room..." maxlength="6" style="text-transform: uppercase">
+            <button class="btn btn-warning" id="btnJoin">Rejoindre</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Waiting Room -->
+      <div class="lobby-box waiting-room hidden" id="waitingRoom">
+        <div class="waiting-room-header">
+          <h2>🎮 Salle d'attente</h2>
+        </div>
+
+        <div class="room-link-box">
+          <span class="room-link-label">🔗</span>
+          <input type="text" id="roomLink" readonly>
+          <button id="btnCopyLink">📋 Copier</button>
+        </div>
+
+        <h3 class="section-title">👥 Joueurs</h3>
+        <ul class="player-list-lobby" id="playerListLobby"></ul>
+
+        <div class="settings-panel" id="settingsPanel">
+          <h3>⚙️ Paramètres</h3>
+          <div class="setting-row">
+            <label>🔄 Rounds</label>
+            <input type="number" id="settingRounds" min="2" max="10" value="3">
+          </div>
+          <div class="setting-row">
+            <label>⏱️ Temps (sec)</label>
+            <input type="number" id="settingTime" min="30" max="180" value="80" step="10">
+          </div>
+          <div class="setting-row">
+            <label>🌍 Langue</label>
+            <select id="settingLang">
+              <option value="fr">Français</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-top: 10px">
+            <label>📝 Mots personnalisés (1 par ligne)</label>
+            <textarea id="settingCustomWords" rows="3" placeholder="mot1&#10;mot2&#10;mot3"></textarea>
+          </div>
+        </div>
+
+        <button class="btn btn-success btn-glow mt-10" id="btnStart">🚀 Démarrer la partie</button>
+        <p id="startHint" class="text-center mt-10 hint-text">
+          Minimum 2 joueurs pour commencer
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== GAME SECTION ========== -->
+  <div id="gameSection" class="hidden">
+    <div class="game-container">
+      <!-- Top Bar -->
+      <div class="top-bar">
+        <div class="round-info" id="roundInfo">Round 1 / 3</div>
+        <div class="word-hint" id="wordHint"></div>
+        <div class="timer" id="timer">80</div>
+      </div>
+
+      <!-- Player Sidebar -->
+      <div class="player-sidebar" id="playerSidebar"></div>
+
+      <!-- Canvas Area -->
+      <div class="canvas-area">
+        <div class="canvas-wrapper">
+          <canvas id="drawCanvas" width="800" height="600"></canvas>
+        </div>
+
+        <!-- Drawing Toolbar -->
+        <div class="toolbar hidden" id="toolbar">
+          <div class="color-palette" id="colorPalette"></div>
+          <div class="toolbar-separator"></div>
+          <div class="brush-sizes" id="brushSizes"></div>
+          <div class="toolbar-separator"></div>
+          <button class="tool-btn active" id="toolPen" data-tool="pen">✏️ Crayon</button>
+          <button class="tool-btn" id="toolEraser" data-tool="eraser">🧹 Gomme</button>
+          <button class="tool-btn" id="toolFill" data-tool="fill">🪣 Remplir</button>
+          <div class="toolbar-separator"></div>
+          <button class="tool-btn" id="toolUndo">↩️ Annuler</button>
+          <button class="tool-btn" id="toolClear">🗑️ Effacer</button>
+        </div>
+      </div>
+
+      <!-- Chat Panel -->
+      <div class="chat-panel">
+        <div class="chat-header">💬 Chat</div>
+        <div class="chat-messages" id="chatMessages"></div>
+        <div class="chat-input-area">
+          <input type="text" id="chatInput" placeholder="Devine le mot..." maxlength="100" autocomplete="off">
+          <button id="chatSend">Envoyer</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Word Choice Overlay -->
+    <div class="overlay hidden" id="wordChoiceOverlay">
+      <div class="overlay-box">
+        <h2>🎨 Choisis un mot !</h2>
+        <div class="word-choices" id="wordChoices"></div>
+      </div>
+    </div>
+
+    <!-- Turn End Overlay -->
+    <div class="overlay hidden" id="turnEndOverlay">
+      <div class="overlay-box turn-result">
+        <h2>⏰ Fin du tour !</h2>
+        <p class="revealed-label">Le mot était :</p>
+        <div class="revealed-word" id="revealedWord"></div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div class="overlay hidden" id="gameOverOverlay">
+      <div class="overlay-box game-over-box">
+        <h2>🏆 Partie terminée !</h2>
+        <div class="podium" id="podium"></div>
+        <ul class="final-scores" id="finalScores"></ul>
+        <div class="btn-group" style="margin-top: 20px">
+          <button class="btn btn-success btn-glow" id="btnPlayAgain">🔄 Rejouer</button>
+          <button class="btn btn-primary" id="btnBackLobby">🏠 Retour au lobby</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confetti Canvas -->
+  <canvas id="confettiCanvas"></canvas>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/particles.js"></script>
+  <script src="/js/confetti.js"></script>
+  <script src="/js/canvas.js"></script>
+  <script src="/js/chat.js"></script>
+  <script src="/js/game.js"></script>
+</body>
+</html>
